@@ -53,6 +53,8 @@ class FastEmbedReranker(BaseReranker):
         """Score each document against *query*, sort descending, and return top *top_n*."""
         if not documents:
             return []
+        if top_n is not None and top_n <= 0:
+            return []
 
         doc_list = list(documents)
         clean_query = query.strip()
@@ -89,5 +91,9 @@ class PassthroughReranker(BaseReranker):
         documents: Sequence[Document],
         top_n: int | None = None,
     ) -> list[Document]:
+        if not documents:
+            return []
+        if top_n is not None and top_n <= 0:
+            return []
         doc_list = list(documents)
         return doc_list[:top_n] if top_n is not None else doc_list

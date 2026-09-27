@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import logging
 import uuid
 from collections.abc import Generator
 from types import TracebackType
@@ -29,6 +30,8 @@ from self_rag.storage.embeddings import get_dense_embeddings, get_sparse_embeddi
 from self_rag.storage.parent_store import ParentStore
 from self_rag.storage.reranker import BaseReranker, FastEmbedReranker
 from self_rag.storage.vector_store import VectorStoreManager
+
+logger = logging.getLogger(__name__)
 
 
 class RAGSystem:
@@ -151,6 +154,15 @@ class RAGSystem:
         Handles new user questions as well as clarification continuations when
         paused at an interrupt point.
         """
+        clean_msg = message.strip() if message else ""
+        if not clean_msg:
+            return {
+                "answer": "Please enter a valid question or message.",
+                "is_clarification": False,
+                "thread_id": thread_id,
+                "state": {},
+            }
+
         config = self.get_config(thread_id)
         current_state = self.main_graph.get_state(config)
 
@@ -192,6 +204,11 @@ class RAGSystem:
         Yields intermediate status milestones as nodes execute and ends with the
         complete final assistant answer.
         """
+        clean_msg = message.strip() if message else ""
+        if not clean_msg:
+            yield "Please enter a valid question or message."
+            return
+
         config = self.get_config(thread_id)
         current_state = self.main_graph.get_state(config)
 
@@ -209,31 +226,36 @@ class RAGSystem:
         yield "🔍 Analyzing question..."
 
         final_answer = ""
-        for event in self.main_graph.stream(stream_input, config=config, stream_mode="updates"):
-            if "summarize_history" in event:
-                yield "🧠 Managing conversation history..."
-            elif "rewrite_query" in event:
-                rw = event["rewrite_query"]
-                if rw.get("questionIsClear") is False:
-                    clarification = ""
-                    for m in rw.get("messages", []):
-                        if getattr(m, "name", None) == "clarification":
-                            clarification = str(m.content).strip()
-                            break
-                    if clarification:
-                        final_answer = clarification
-                        yield clarification
-                        return
-                else:
-                    qs = rw.get("rewrittenQuestions", [])
-                    if qs:
-                        yield f"🔎 Searching evidence for: *{qs[0]}*..."
-            elif "agent" in event:
-                yield "📚 Retrieving and verifying document evidence..."
-            elif "aggregate_answers" in event:
-                msgs = event["aggregate_answers"].get("messages", [])
-                if msgs and msgs[0].content:
-                    final_answer = str(msgs[0].content).strip()
+        try:
+            for event in self.main_graph.stream(stream_input, config=config, stream_mode="updates"):
+                if "summarize_history" in event:
+                    yield "🧠 Managing conversation history..."
+                elif "rewrite_query" in event:
+                    rw = event["rewrite_query"]
+                    if rw.get("questionIsClear") is False:
+                        clarification = ""
+                        for m in rw.get("messages", []):
+                            if getattr(m, "name", None) == "clarification":
+                                clarification = str(m.content).strip()
+                                break
+                        if clarification:
+                            final_answer = clarification
+                            yield clarification
+                            return
+                    else:
+                        qs = rw.get("rewrittenQuestions", [])
+                        if qs:
+                            yield f"🔎 Searching evidence for: *{qs[0]}*..."
+                elif "agent" in event:
+                    yield "📚 Retrieving and verifying document evidence..."
+                elif "aggregate_answers" in event:
+                    msgs = event["aggregate_answers"].get("messages", [])
+                    if msgs and msgs[0].content:
+                        final_answer = str(msgs[0].content).strip()
+        except Exception as err:
+            logger.exception("Error during chat stream execution: %s", err)
+            yield f"⚠️ An error occurred while generating the response: {err}"
+            return
 
         if final_answer:
             yield final_answer

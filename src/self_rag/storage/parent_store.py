@@ -57,7 +57,14 @@ class ParentStore:
 
     def path_for(self, parent_id: str) -> Path:
         """Return the filesystem path for a given *parent_id*."""
-        return self.directory / f"{parent_id}.json"
+        clean_id = parent_id.strip()
+        if not clean_id:
+            raise ValueError("parent_id cannot be empty")
+        resolved_dir = self.directory.resolve()
+        path = (resolved_dir / f"{clean_id}.json").resolve()
+        if not path.is_relative_to(resolved_dir):
+            raise ValueError(f"Invalid parent_id {parent_id!r}: path traversal detected")
+        return path
 
     def save(self, parent_id: str, document: Document) -> Path:
         """Save a single parent *document* under *parent_id*.
@@ -84,7 +91,11 @@ class ParentStore:
 
         Returns ``None`` if the chunk does not exist on disk rather than raising.
         """
-        path = self.path_for(parent_id)
+        try:
+            path = self.path_for(parent_id)
+        except ValueError:
+            return None
+
         if not path.is_file():
             return None
 
@@ -122,7 +133,11 @@ class ParentStore:
 
     def delete(self, parent_id: str) -> bool:
         """Delete a single parent chunk. Returns True if deleted, False if not found."""
-        path = self.path_for(parent_id)
+        try:
+            path = self.path_for(parent_id)
+        except ValueError:
+            return False
+
         if path.is_file():
             path.unlink()
             return True

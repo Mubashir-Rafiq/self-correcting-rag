@@ -101,6 +101,11 @@ def _print_histogram(label: str, sizes: list[int], buckets: int = 5) -> None:
 
 def _search_query(query: str, limit: int | None, settings: Settings) -> None:
     """Run a hybrid search across indexed child chunks and print ranked excerpts."""
+    clean_query = query.strip()
+    if not clean_query:
+        print("error: query must not be empty.")
+        return
+
     from self_rag.storage.embeddings import get_dense_embeddings, get_sparse_embeddings
     from self_rag.storage.vector_store import VectorStoreManager
 
@@ -109,7 +114,7 @@ def _search_query(query: str, limit: int | None, settings: Settings) -> None:
             print("error: collection is empty or does not exist. Ingest documents first.")
             return
 
-        k = limit or settings.retrieval_k
+        k = limit if (limit is not None and limit > 0) else settings.retrieval_k
         dense = get_dense_embeddings(settings)
         sparse = get_sparse_embeddings(settings)
         store = vm.get_vector_store(embedding=dense, sparse_embedding=sparse)

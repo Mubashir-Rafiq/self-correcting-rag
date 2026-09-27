@@ -39,16 +39,16 @@ def pdf_to_markdown(pdf_path: Path, output_dir: Path) -> Path:
     """
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    doc = pymupdf.open(str(pdf_path))  # type: ignore[no-untyped-call]
-    md_text: str = pymupdf4llm.to_markdown(
-        doc,
-        header=False,
-        footer=False,
-        page_separators=True,
-        ignore_images=True,
-        write_images=False,
-        image_path=None,
-    )
+    with pymupdf.open(str(pdf_path)) as doc:  # type: ignore[no-untyped-call]
+        md_text: str = pymupdf4llm.to_markdown(
+            doc,
+            header=False,
+            footer=False,
+            page_separators=True,
+            ignore_images=True,
+            write_images=False,
+            image_path=None,
+        )
     # Strip surrogate characters that occasionally leak through PDF text extraction.
     md_cleaned = md_text.encode("utf-8", errors="surrogatepass").decode("utf-8", errors="ignore")
 

@@ -231,6 +231,7 @@ class VectorStoreManager:
                     ]
                 )
             ),
+            wait=True,
         )
 
         count_after = self.count(name)

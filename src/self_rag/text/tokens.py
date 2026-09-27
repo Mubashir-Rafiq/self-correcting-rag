@@ -34,7 +34,7 @@ def estimate_tokens(text: str) -> int:
     Uses the ``cl100k_base`` encoding (GPT-4 family).  The result is deterministic for a given
     input, so it is safe to cache or snapshot-test.
     """
-    return len(_get_encoding().encode(text))
+    return len(_get_encoding().encode(text, disallowed_special=()))
 
 
 def estimate_messages_tokens(messages: Sequence[BaseMessage]) -> int:

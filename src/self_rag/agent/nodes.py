@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import logging
 from typing import Any, Literal
 
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -39,6 +40,8 @@ from self_rag.agent.schemas import (
 from self_rag.agent.state import AgentState, State
 from self_rag.agent.tools import _retrieval_contexts
 from self_rag.text.tokens import estimate_messages_tokens, estimate_tokens
+
+logger = logging.getLogger(__name__)
 
 
 def orchestrator(
@@ -419,9 +422,13 @@ def rewrite_query(
     input_text = "\n\n".join(context_parts)
     system_prompt = get_rewrite_query_prompt()
     structured_llm = llm.with_structured_output(QueryAnalysis)
-    raw_analysis: Any = structured_llm.invoke(
-        [SystemMessage(content=system_prompt), HumanMessage(content=input_text)]
-    )
+    try:
+        raw_analysis: Any = structured_llm.invoke(
+            [SystemMessage(content=system_prompt), HumanMessage(content=input_text)]
+        )
+    except Exception as err:
+        logger.warning("Query rewriting structured LLM call failed (%s); falling back", err)
+        raw_analysis = QueryAnalysis(is_clear=True, questions=[pending_query or current_input])
 
     if isinstance(raw_analysis, QueryAnalysis):
         analysis = raw_analysis
@@ -503,9 +510,13 @@ def grade_document_relevance(
     system_prompt = get_document_grader_prompt()
     user_content = f"Question: {question}\n\nDocument:\n{document}"
     structured_llm = llm.with_structured_output(GradeDocuments)
-    raw = structured_llm.invoke(
-        [SystemMessage(content=system_prompt), HumanMessage(content=user_content)]
-    )
+    try:
+        raw = structured_llm.invoke(
+            [SystemMessage(content=system_prompt), HumanMessage(content=user_content)]
+        )
+    except Exception as err:
+        logger.warning("grade_document_relevance failed (%s); defaulting to yes", err)
+        return GradeDocuments(binary_score="yes", explanation=f"Fallback on error: {err}")
     if isinstance(raw, GradeDocuments):
         return raw
     if isinstance(raw, dict):
@@ -530,9 +541,13 @@ def grade_answer_groundedness(
         f"Generated Answer:\n{answer}"
     )
     structured_llm = llm.with_structured_output(GradeAnswer)
-    raw = structured_llm.invoke(
-        [SystemMessage(content=system_prompt), HumanMessage(content=user_content)]
-    )
+    try:
+        raw = structured_llm.invoke(
+            [SystemMessage(content=system_prompt), HumanMessage(content=user_content)]
+        )
+    except Exception as err:
+        logger.warning("grade_answer_groundedness failed (%s); defaulting to yes", err)
+        return GradeAnswer(binary_score="yes", explanation=f"Fallback on error: {err}")
     if isinstance(raw, GradeAnswer):
         return raw
     if isinstance(raw, dict):
@@ -549,9 +564,13 @@ def refine_query_for_retrieval(
     system_prompt = get_refine_query_prompt()
     user_content = f"Question: {question}\n\nFeedback / Failure Reason:\n{feedback}"
     structured_llm = llm.with_structured_output(RefinedQuery)
-    raw = structured_llm.invoke(
-        [SystemMessage(content=system_prompt), HumanMessage(content=user_content)]
-    )
+    try:
+        raw = structured_llm.invoke(
+            [SystemMessage(content=system_prompt), HumanMessage(content=user_content)]
+        )
+    except Exception as err:
+        logger.warning("refine_query_for_retrieval failed (%s); returning original query", err)
+        return question
     if isinstance(raw, RefinedQuery):
         return raw.query.strip()
     if isinstance(raw, dict):
