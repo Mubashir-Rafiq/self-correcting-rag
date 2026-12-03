@@ -15,7 +15,8 @@ sparse retrieval).
 
 ## Why this repo exists
 
-This is a learning build. The goal is not only a working system but a codebase someone can *read*:
+This is a learning build: a rebuild of [GiovanniPasq/agentic-rag-for-dummies](https://github.com/GiovanniPasq/agentic-rag-for-dummies)
+(see [Credits](#credits)). The goal is not only a working system but a codebase someone can *read*:
 strictly layered, config-driven, fully typed, and tested where the logic is subtle. The design
 documents that drive it are:
 
@@ -64,6 +65,14 @@ uv run ruff format --check .
 uv run mypy
 uv run pytest
 ```
+
+## Credits
+
+Rebuilt from [GiovanniPasq/agentic-rag-for-dummies](https://github.com/GiovanniPasq/agentic-rag-for-dummies)
+(MIT), whose design is documented in [`BLUEPRINT.md`](BLUEPRINT.md). This rebuild adds a
+grader-driven self-correction loop (evidence and answer grading with corrective re-retrieval),
+cross-encoder reranking, page-level citations, a CLI with an offline evaluation command, strict
+typing, CI and a unit-test suite (244 tests at the end of Stage 13).
 
 ## License
 
