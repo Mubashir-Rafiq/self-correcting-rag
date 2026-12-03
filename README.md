@@ -9,10 +9,9 @@ It is built on [LangGraph](https://docs.langchain.com/oss/python/langgraph) (the
 explicit state machine, not one giant prompt) and [Qdrant](https://qdrant.tech) (hybrid dense +
 sparse retrieval).
 
-> **Status: under construction, in public.** This repository is being built in deliberate stages so
-> that each piece can be understood before the next is added. See **[PLAN.md](PLAN.md)** for what
-> exists today and what is still to come, and **[docs/stages/](docs/stages/)** for a written
-> explanation of every stage.
+> **Status: complete.** All 14 build stages (0–13) are done: ingestion, hybrid search, the agent
+> loop, self-correction, a CLI, a Gradio UI, reranking, page-level citations and offline evaluation.
+> **[PLAN.md](PLAN.md)** records how it was built, stage by stage.
 
 ## Why this repo exists
 
@@ -22,10 +21,10 @@ documents that drive it are:
 
 | Document | What it is |
 |---|---|
-| [`BLUEPRINT.md`](BLUEPRINT.md) | The technical specification of the target system |
+| [`BLUEPRINT.md`](BLUEPRINT.md) | The technical specification of the baseline system this build started from |
 | [`EXPLAINED.md`](EXPLAINED.md) | A plain-language conceptual tour of how agentic RAG works |
 | [`IMPROVEMENTS.md`](IMPROVEMENTS.md) | The roadmap of upgrades layered on top of the baseline |
-| [`PLAN.md`](PLAN.md) | Live build progress — what is done, what is next |
+| [`PLAN.md`](PLAN.md) | The stage-by-stage build record |
 
 ## Requirements
 
@@ -42,6 +41,20 @@ uv sync --all-extras          # create the virtualenv and install everything
 cp .env.example .env          # then add your API key
 uv run self-rag config        # print the resolved configuration
 ```
+
+## Usage
+
+```bash
+uv run self-rag ingest path/to/manual.pdf      # convert, chunk and index a document
+uv run self-rag ask "How do I reset the device?"  # one grounded answer, with page citations
+uv run self-rag chat                           # multi-turn chat with memory
+uv run self-rag ui                             # Gradio web interface
+uv run self-rag eval path/to/dataset.jsonl     # offline evaluation on a question set
+```
+
+Run `uv run self-rag --help` for every command.
+
+## Development
 
 Run the checks the CI runs:
 
